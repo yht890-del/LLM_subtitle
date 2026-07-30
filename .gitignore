@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.log
+uploads/*
+!uploads/.gitkeep
+outputs/*
+!outputs/.gitkeep
+.env
+.DS_Store
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+server.pid

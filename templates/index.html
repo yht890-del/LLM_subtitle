@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>영상 자막 번역기</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- ═══════════════ 헤더 ═══════════════ -->
+  <header class="app-header">
+    <h1 class="app-title">영상 자막 번역기</h1>
+    <p class="app-subtitle">영상을 업로드하면 자동으로 자막을 감지하고, 음성을 인식하여 한국어로 번역한 영상을 생성합니다.</p>
+  </header>
+
+  <main class="container">
+
+    <!-- ═══════════════ 섹션 1 — 영상 업로드 영역 ═══════════════ -->
+    <section class="card" id="upload-section">
+      <h2 class="card-title">영상 업로드</h2>
+
+      <div
+        class="drop-zone"
+        id="drop-zone"
+        role="button"
+        tabindex="0"
+        aria-label="영상을 여기에 드래그 앤 드롭하세요"
+      >
+        <svg class="drop-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 16V4m0 12-4-4m4 4 4-4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>
+        </svg>
+        <p class="drop-text">영상을 여기에 드래그 앤 드롭하세요</p>
+        <p class="drop-hint">또는 아래 버튼을 클릭하여 파일을 선택하세요</p>
+        <input type="file" id="file-input" multiple accept="video/*,.mkv,.webm,.avi,.mov" hidden />
+        <button class="btn btn-primary" type="button" id="browse-btn">파일 선택</button>
+      </div>
+
+      <!-- 업로드된 파일 목록 -->
+      <ul class="file-list" id="file-list"></ul>
+    </section>
+
+    <!-- ═══════════════ 섹션 2 — LM Studio 설정 패널 ═══════════════ -->
+    <section class="card" id="settings-section">
+      <h2 class="card-title">LM Studio 설정</h2>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="lm-url">서버 주소</label>
+          <input type="text" id="lm-url" value="http://100.106.32.126" placeholder="http://100.106.32.126" />
+        </div>
+
+        <div class="form-group form-group--small">
+          <label for="lm-port">포트</label>
+          <input type="number" id="lm-port" value="1234" min="1" max="65535" placeholder="1234" />
+        </div>
+
+        <div class="form-group">
+          <label for="lm-model">모델 선택</label>
+          <select id="lm-model">
+            <option value="">— 모델을 불러오세요 —</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-secondary" type="button" id="test-connection-btn">연결 테스트</button>
+        <button class="btn btn-outline" type="button" id="load-models-btn">모델 목록 불러오기</button>
+      </div>
+
+      <!-- 연결 상태 표시 -->
+      <p class="status-message" id="lm-status"></p>
+    </section>
+
+    <!-- ═══════════════ 섹션 3 — 번역 시작 버튼 ═══════════════ -->
+    <section class="card" id="translate-section">
+      <h2 class="card-title">번역 실행</h2>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="whisper-model-size">Whisper 모델 크기</label>
+          <select id="whisper-model-size">
+            <option value="tiny">tiny (가장 빠름)</option>
+            <option value="base">base</option>
+            <option value="small" selected>small (권장)</option>
+            <option value="medium">medium</option>
+            <option value="large">large (최고 품질)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="whisper-device">추론 장치</label>
+          <select id="whisper-device">
+            <option value="cuda" selected>GPU (CUDA)</option>
+            <option value="cpu">CPU</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="whisper-compute-type">계산 정밀도</label>
+          <select id="whisper-compute-type">
+            <option value="float16" selected>float16 (권장)</option>
+            <option value="float32">float32</option>
+            <option value="int8">int8 (가벼움)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-lg" type="button" id="start-translate-btn">
+        전체 번역 시작
+      </button>
+
+      <!-- 전체 진행률 -->
+      <div class="overall-progress" id="overall-progress" hidden>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="overall-progress-fill"></div>
+        </div>
+        <span class="progress-label" id="overall-progress-label">0%</span>
+      </div>
+    </section>
+
+    <!-- ═══════════════ 섹션 4 — 파일별 진행 현황 테이블 ═══════════════ -->
+    <section class="card" id="status-section">
+      <h2 class="card-title">진행 현황</h2>
+
+      <div class="table-wrapper">
+        <table class="status-table" id="status-table">
+          <thead>
+            <tr>
+              <th>파일명</th>
+              <th>현재 단계</th>
+              <th>진행률</th>
+              <th>상태</th>
+              <th>메시지</th>
+            </tr>
+          </thead>
+          <tbody id="status-tbody">
+            <!-- 동적 행 삽입 -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 상태 아이콘 범례 -->
+      <div class="legend">
+        <span><span class="icon" title="완료">✅</span> 완료</span>
+        <span><span class="icon" title="진행 중">⏳</span> 진행 중</span>
+        <span><span class="icon" title="대기">⬜</span> 대기</span>
+        <span><span class="icon" title="실패">❌</span> 실패</span>
+      </div>
+    </section>
+
+    <!-- ═══════════════ 섹션 5 — 결과 다운로드 ═══════════════ -->
+    <section class="card" id="download-section">
+      <h2 class="card-title">결과 다운로드</h2>
+
+      <div class="table-wrapper">
+        <table class="status-table" id="download-table">
+          <thead>
+            <tr>
+              <th>파일명</th>
+              <th>영상 다운로드</th>
+              <th>자막 (.srt) 다운로드</th>
+            </tr>
+          </thead>
+          <tbody id="download-tbody">
+            <!-- 동적 행 삽입 -->
+          </tbody>
+        </table>
+      </div>
+
+      <button class="btn btn-outline" type="button" id="download-all-zip-btn" hidden>
+        전체 ZIP 다운로드
+      </button>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════ 푸터 ═══════════════ -->
+  <footer class="app-footer">
+    <p>LLM Subtitle Translator &copy; 2026</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

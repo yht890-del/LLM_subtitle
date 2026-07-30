@@ -1,0 +1,31 @@
+# 웹 프레임워크
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+sse-starlette==1.6.5
+jinja2>=3.1.0
+starlette>=0.27.0
+pydantic>=2.0.0
+
+# 음성 인식
+faster-whisper==1.2.1
+
+# 자막 감지 (OCR)
+rapidocr-onnxruntime==1.4.4
+requests>=2.31.0
+
+# 번입 제거 (LaMa inpainting)
+simple-lama-inpainting>=0.6.0
+torch>=2.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+
+# 번역 API
+httpx>=0.25.0
+
+# 영상 처리
+pysubs2>=1.8
+Pillow>=10.0.0
+
+# 시스템 모니터링
+psutil>=5.9.0
